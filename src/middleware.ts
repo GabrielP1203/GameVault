@@ -5,6 +5,10 @@ import { NextResponse, type NextRequest } from "next/server";
 const PROTECTED = ["/diary", "/backlog", "/settings", "/notifications", "/feed", "/lists/new"];
 
 export async function middleware(request: NextRequest) {
+  // Sem variáveis do Supabase (ex.: primeiro deploy), o site abre normalmente.
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return NextResponse.next();
+  }
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

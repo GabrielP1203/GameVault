@@ -29,7 +29,7 @@ const RawgGame = z.object({
   platforms: z.array(z.object({ platform: Named })).default([]),
 });
 
-async function rawg<T>(path: string, params: Record<string, string> = {}, schema: z.ZodType<T>) {
+async function rawg<S extends z.ZodTypeAny>(path: string, params: Record<string, string>, schema: S): Promise<z.infer<S>> {
   const key = process.env.RAWG_API_KEY;
   if (!key) throw new Error("RAWG_API_KEY não configurada (veja .env.example)");
   const url = new URL(BASE + path);
@@ -60,7 +60,7 @@ export async function getOrCacheGame(slug: string) {
   const { data: cached } = await db.from("games").select("*").eq("slug", slug).maybeSingle();
   if (cached && Date.now() - new Date(cached.cached_at).getTime() < TTL_MS) return cached;
 
-  const g = await rawg(`/games/${encodeURIComponent(slug)}`, {}, RawgGame);
+  const g: z.infer<typeof RawgGame> = await rawg(`/games/${encodeURIComponent(slug)}`, {}, RawgGame);
 
   const { data: game, error } = await db.from("games").upsert({
     external_id: g.id, provider: "rawg", slug: g.slug, name: g.name,
